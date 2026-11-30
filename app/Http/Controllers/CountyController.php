@@ -2,45 +2,58 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\MegyekApi;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 
 class CountyController extends Controller
 {
-    public function __construct(private MegyekApi $api)
-    {
-    }
-
     public function index(Request $request)
     {
-        // A tananyag "needle" paramétere; az API ezt "search" néven várja.
-        $needle = $request->query('needle', '');
-        $response = $this->api->get('/counties', array_filter(['search' => $needle]));
-        // Itt nem átirányítunk (a counties.index-re az irányítás hurkot okozna).
-        abort_if($response->failed(), 502, 'Hiba történt az adatok lekérdezése során.');
+        $needle = $request->get('needle');
+
+        // Az API a keresőszót "search" néven várja.
+        $url = $needle ? '/counties?search=' . urlencode($needle) : '/counties';
+        $response = Http::api()->get($url);
+
+        if ($response->failed()) {
+            // Nem irányítunk vissza a counties.index-re, mert az végtelen átirányítás lenne.
+            session()->now('error', 'Hiba történt az adatok lekérdezése során.');
+            $entities = [];
+        } else {
+            $entities = $this->getCounties($response);
+        }
 
         return view('counties.index', [
-            'counties' => $this->getCounties($response),
+            'entities' => $entities,
             'needle' => $needle,
         ]);
     }
 
-    public function show(string $id)
+    public function show($id)
     {
-        $response = $this->api->get("/counties/{$id}");
+        $response = Http::api()->get("/counties/$id");
+
         if ($response->failed()) {
             return redirect()->route('counties.index')->with('error', 'A megye nem található.');
         }
 
-        // A megye városai a /cities?county= szűrővel (legfeljebb 100 db).
-        $cities = $this->api->get('/cities', ['county' => $id, 'per_page' => 100]);
+        $entity = $this->getCounty($response);
 
-        return view('counties.show', [
-            'county' => $this->getCounty($response),
-            'cities' => $cities->successful() ? $cities->json('data') : [],
-            'citiesTotal' => $cities->successful() ? $cities->json('meta.total') : 0,
-        ]);
+        // Az API a megyét városok nélkül adja vissza, ezért a városait a /cities?county= szűrővel kérjük le
+        // (az API lapozva válaszol, ezért az összes oldalt végigjárjuk).
+        $entity->cities = [];
+        $page = 1;
+        do {
+            $citiesResponse = Http::api()->get('/cities', ['county' => $id, 'per_page' => 100, 'page' => $page]);
+            if ($citiesResponse->failed()) {
+                break;
+            }
+            $body = json_decode($citiesResponse->body(), false);
+            $entity->cities = array_merge($entity->cities, $body->data ?? []);
+            $page++;
+        } while ($page <= ($body->meta->last_page ?? 1));
+
+        return view('counties.show', ['entity' => $entity]);
     }
 
     public function create()
@@ -48,51 +61,43 @@ class CountyController extends Controller
         return view('counties.create');
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request)
     {
-        $response = $this->api->post('/counties', $this->payload($request));
+        $response = Http::api()->withToken(session('api_token'))->post('/counties', $request->all());
 
-        if ($response->status() === 422) {
-            return back()->withInput()->withErrors($response->json('errors', []));
-        }
         if ($response->failed()) {
-            return back()->withInput()->with('error', 'Nem sikerült létrehozni a megyét.');
+            return back()->with('error', 'Nem sikerült létrehozni a megyét.');
         }
 
         return redirect()->route('counties.index')->with('success', 'Megye sikeresen létrehozva!');
     }
 
-    public function edit(string $id)
+    public function edit($id)
     {
-        $response = $this->api->get("/counties/{$id}");
+        $response = Http::api()->get("/counties/$id");
+
         if ($response->failed()) {
             return redirect()->route('counties.index')->with('error', 'A megye nem található.');
         }
 
-        return view('counties.edit', ['county' => $this->getCounty($response)]);
+        return view('counties.edit', ['entity' => $this->getCounty($response)]);
     }
 
-    public function update(Request $request, string $id): RedirectResponse
+    public function update(Request $request, $id)
     {
-        $response = $this->api->put("/counties/{$id}", $this->payload($request));
+        $response = Http::api()->withToken(session('api_token'))->put("/counties/$id", $request->all());
 
-        if ($response->status() === 422) {
-            return back()->withInput()->withErrors($response->json('errors', []));
-        }
         if ($response->failed()) {
-            return back()->withInput()->with('error', 'Nem sikerült módosítani.');
+            return back()->with('error', 'Nem sikerült módosítani.');
         }
 
         return redirect()->route('counties.index')->with('success', 'Megye sikeresen frissítve!');
     }
 
-    public function destroy(string $id): RedirectResponse
+    public function destroy($id)
     {
-        $response = $this->api->delete("/counties/{$id}");
+        $response = Http::api()->withToken(session('api_token'))->delete("/counties/$id");
 
-        if ($response->status() === 409) {
-            return back()->with('error', $response->json('message', 'A megye nem törölhető, mert vannak hozzá rendelt városok.'));
-        }
         if ($response->failed()) {
             return back()->with('error', 'Nem sikerült törölni.');
         }
@@ -100,23 +105,18 @@ class CountyController extends Controller
         return redirect()->route('counties.index')->with('success', 'Megye sikeresen törölve!');
     }
 
-    private function payload(Request $request): array
+    // JSON feldolgozó segédfüggvények (az API az adatot a "data" kulcs alatt adja vissza).
+    private function getCounties($response)
     {
-        // Az üres jelvény null legyen (az API nullable).
-        return [
-            'name' => $request->input('name'),
-            'badge' => $request->filled('badge') ? $request->input('badge') : null,
-        ];
+        $body = json_decode($response->body(), false);
+
+        return $body->data ?? [];
     }
 
-    /** JSON feldolgozó segédfüggvények (az API a "data" kulcs alatt adja az adatot). */
-    private function getCounties($response): array
+    private function getCounty($response)
     {
-        return $response->json('data') ?? [];
-    }
+        $body = json_decode($response->body(), false);
 
-    private function getCounty($response): ?array
-    {
-        return $response->json('data');
+        return $body->data ?? null;
     }
 }

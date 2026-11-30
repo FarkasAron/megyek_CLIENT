@@ -16,7 +16,6 @@
         </nav>
         <div class="auth">
             @if (session('api_token'))
-                <span class="muted">{{ session('api_user.name', session('api_user.email')) }}</span>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button class="btn btn-small" type="submit">Kijelentkezés</button>

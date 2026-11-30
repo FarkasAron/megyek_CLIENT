@@ -1,14 +1,14 @@
 @extends('layouts.app')
 
-@section('title', $city['name'].' szerkesztése')
+@section('title', $entity->name.' szerkesztése')
 
 @section('content')
     <div class="card narrow">
-        <h1>{{ $city['name'] }} szerkesztése</h1>
+        <h1>{{ $entity->name }} szerkesztése</h1>
         @include('cities._form', [
-            'action' => route('cities.update', $city['id']),
+            'action' => route('cities.update', $entity->id),
             'method' => 'PUT',
-            'cancel' => route('cities.show', $city['id']),
+            'cancel' => route('cities.show', $entity->id),
         ])
     </div>
 @endsection

@@ -2,69 +2,33 @@
 
 namespace App\Http\Controllers;
 
-use App\Exceptions\ApiUnauthenticatedException;
-use App\Services\MegyekApi;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 
 class AuthController extends Controller
 {
-    public function __construct(private MegyekApi $api)
-    {
-    }
-
     public function showLoginForm()
     {
         return view('auth.login');
     }
 
-    public function login(Request $request): RedirectResponse
+    public function login(Request $request)
     {
-        $credentials = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required|string',
-        ], [
-            'email.required' => 'Az e-mail cím megadása kötelező.',
-            'email.email' => 'Érvényes e-mail címet adj meg.',
-            'password.required' => 'A jelszó megadása kötelező.',
-        ]);
-
-        $response = $this->api->post('/login', $credentials);
-
-        if ($response->status() === 401) {
-            return back()->withInput($request->only('email'))
-                ->withErrors(['email' => $response->json('message', 'Hibás e-mail cím vagy jelszó.')]);
-        }
-
-        if ($response->status() === 422) {
-            return back()->withInput($request->only('email'))->withErrors($response->json('errors', []));
-        }
+        $response = Http::api()->post('/login', $request->only('email', 'password'));
 
         if ($response->failed()) {
-            return back()->withInput($request->only('email'))
-                ->withErrors(['email' => 'A bejelentkezés most nem sikerült. Próbáld újra később.']);
+            return back()->with('error', 'Hibás email vagy jelszó.');
         }
 
-        $request->session()->regenerate();
-        session([
-            MegyekApi::TOKEN_KEY => $response->json('token'),
-            'api_user' => $response->json('user'),
-        ]);
+        session(['api_token' => $response->json('token')]);
 
-        return redirect()->intended(route('cities.index'))->with('success', 'Sikeres bejelentkezés.');
+        return redirect()->route('cities.index');
     }
 
-    public function logout(Request $request): RedirectResponse
+    public function logout()
     {
-        try {
-            $this->api->post('/logout');
-        } catch (ApiUnauthenticatedException) {
-            // A token már érvénytelen, a helyi kijelentkezés így is megtörténik.
-        }
+        session()->forget('api_token');
 
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return redirect()->route('cities.index')->with('success', 'Sikeres kijelentkezés.');
+        return redirect()->route('login');
     }
 }

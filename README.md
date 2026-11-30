@@ -4,10 +4,12 @@ Laravel (Blade, sima HTML + CSS) webes kliens a `megyek_REST_API` projekthez. Ni
 
 ## Funkciók
 
-- **Városok:** lista lapozva, keresés névre, szűrés megyére, oldalankénti elemszám, részletező oldal, létrehozás, szerkesztés, törlés
-- **Megyék:** lista összlakossággal és címerrel, keresés, részletező oldal a megye városaival, létrehozás, szerkesztés, törlés
-- **Bejelentkezés / kijelentkezés:** az olvasás publikus, az írási műveletekhez (és a hozzájuk tartozó gombokhoz) bejelentkezés kell
-- **Hibakezelés:** a szerver validációs hibái (422) a mezők alatt jelennek meg, megye törlése városokkal (409) hibaüzenetet ad, lejárt token (401) esetén újra be kell lépni, ha az API nem érhető el, külön hibaoldal jelenik meg
+A tananyag (Laravel REST API kliens) felépítését követi.
+
+- **Városok:** lista, keresés névre (`needle`), részletező oldal, létrehozás, szerkesztés, törlés
+- **Megyék:** lista összlakossággal és címerrel, keresés (`needle`), részletező oldal a megye városaival, létrehozás, szerkesztés, törlés
+- **Bejelentkezés / kijelentkezés:** az olvasás publikus, az adatmódosító műveletekhez bejelentkezés kell (a token a sessionben, `api_token` kulccsal)
+- Hibánál és sikeres műveletnél flash üzenet (`error` / `success`)
 
 ## Futtatás
 
@@ -27,7 +29,8 @@ Az API címe a `.env`-ben állítható: `API_URL=http://localhost:8000/api`.
 
 ## Felépítés
 
-- `app/Services/MegyekApi.php`: az API-hívások központi helye (token, időtúllépés, 401 és hálózati hibák)
-- `app/Http/Controllers/`: `AuthController`, `CityController`, `CountyController`
-- `app/Http/Middleware/RequireApiToken.php`: bejelentkezéshez kötött útvonalak
+- `config/services.php` + `.env` (`API_URL`): az API címe
+- `app/Providers/AppServiceProvider.php`: `Http::api()` makró (alapcím + `Accept: application/json`)
+- `app/Http/Controllers/`: `AuthController`, `CityController`, `CountyController` (`Http::api()` hívások, `getCities` / `getCity` / `getCounties` / `getCounty` segédfüggvények)
+- `app/Http/Middleware/RequireApiToken.php`: az adatmódosító útvonalak csak bejelentkezve érhetők el
 - `resources/views/`: Blade nézetek, `public/css/app.css`: stílus

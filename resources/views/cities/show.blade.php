@@ -1,15 +1,15 @@
 @extends('layouts.app')
 
-@section('title', $city['name'])
+@section('title', $entity->name)
 
 @section('content')
     <div class="page-head">
-        <h1>{{ $city['name'] }}</h1>
+        <h2>{{ $entity->name }}</h2>
         @if (session('api_token'))
             <div class="actions">
-                <a class="btn" href="{{ route('cities.edit', $city['id']) }}">Szerkesztés</a>
-                <form method="POST" action="{{ route('cities.destroy', $city['id']) }}"
-                      onsubmit="return confirm('Biztosan törlöd: {{ e($city['name']) }}?')">
+                <a class="btn" href="{{ route('cities.edit', $entity->id) }}">Szerkesztés</a>
+                <form method="POST" action="{{ route('cities.destroy', $entity->id) }}"
+                      onsubmit="return confirm('Biztosan törlöd: {{ e($entity->name) }}?')">
                     @csrf @method('DELETE')
                     <button class="btn btn-danger" type="submit">Törlés</button>
                 </form>
@@ -19,13 +19,13 @@
 
     <div class="card">
         <dl>
-            <dt>Irányítószám</dt><dd>{{ $city['zip_code'] }}</dd>
-            <dt>Lakosság</dt><dd>{{ number_format($city['population'], 0, ',', ' ') }} fő</dd>
+            <dt>Irányítószám</dt><dd>{{ $entity->zip_code }}</dd>
+            <dt>Lakosság</dt><dd>{{ number_format($entity->population, 0, ',', ' ') }} fő</dd>
             <dt>Megye</dt>
             <dd>
-                <a href="{{ route('counties.show', $city['county']['id']) }}">{{ $city['county']['name'] }}</a>
-                @if ($city['county']['badge_url'])
-                    <img class="badge" src="{{ $city['county']['badge_url'] }}" alt="{{ $city['county']['name'] }} címere">
+                <a href="{{ route('counties.show', $entity->county->id) }}">{{ $entity->county->name }}</a>
+                @if ($entity->county->badge_url)
+                    <img class="badge" src="{{ $entity->county->badge_url }}" alt="{{ $entity->county->name }} címere">
                 @endif
             </dd>
         </dl>
