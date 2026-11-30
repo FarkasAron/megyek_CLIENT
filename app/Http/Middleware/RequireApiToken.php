@@ -6,7 +6,6 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Az adatmódosító útvonalak csak bejelentkezve (api_token a sessionben) érhetők el. */
 class RequireApiToken
 {
     public function handle(Request $request, Closure $next): Response

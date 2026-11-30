@@ -11,12 +11,10 @@ class CityController extends Controller
     {
         $needle = $request->get('needle');
 
-        // Az API a keresőszót "search" néven várja, és lapozva válaszol (oldalanként legfeljebb 100 elem).
         $url = $needle ? '/cities?per_page=100&search=' . urlencode($needle) : '/cities?per_page=100';
         $response = Http::api()->get($url);
 
         if ($response->failed()) {
-            // Nem irányítunk vissza a cities.index-re, mert az végtelen átirányítás lenne.
             session()->now('error', 'Hiba történt.');
             $entities = [];
         } else {
@@ -92,7 +90,6 @@ class CityController extends Controller
         return redirect()->route('cities.index')->with('success', 'Város sikeresen törölve!');
     }
 
-    // JSON feldolgozó segédfüggvények (az API az adatot a "data" kulcs alatt adja vissza).
     private function getCities($response)
     {
         $body = json_decode($response->body(), false);

@@ -7,9 +7,6 @@ use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
-    /**
-     * A főoldal a városlistára irányít.
-     */
     public function test_the_root_redirects_to_cities(): void
     {
         $response = $this->get('/');

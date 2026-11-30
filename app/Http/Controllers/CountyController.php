@@ -11,12 +11,10 @@ class CountyController extends Controller
     {
         $needle = $request->get('needle');
 
-        // Az API a keresőszót "search" néven várja.
         $url = $needle ? '/counties?search=' . urlencode($needle) : '/counties';
         $response = Http::api()->get($url);
 
         if ($response->failed()) {
-            // Nem irányítunk vissza a counties.index-re, mert az végtelen átirányítás lenne.
             session()->now('error', 'Hiba történt az adatok lekérdezése során.');
             $entities = [];
         } else {
@@ -39,8 +37,6 @@ class CountyController extends Controller
 
         $entity = $this->getCounty($response);
 
-        // Az API a megyét városok nélkül adja vissza, ezért a városait a /cities?county= szűrővel kérjük le
-        // (az API lapozva válaszol, ezért az összes oldalt végigjárjuk).
         $entity->cities = [];
         $page = 1;
         do {
@@ -105,7 +101,6 @@ class CountyController extends Controller
         return redirect()->route('counties.index')->with('success', 'Megye sikeresen törölve!');
     }
 
-    // JSON feldolgozó segédfüggvények (az API az adatot a "data" kulcs alatt adja vissza).
     private function getCounties($response)
     {
         $body = json_decode($response->body(), false);

@@ -20,7 +20,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Http::api() – a REST API közös alapbeállításai (cím + JSON fejléc).
         Http::macro('api', function () {
             return Http::withHeaders(['Accept' => 'application/json'])
                 ->baseUrl(config('services.api.base_uri'));

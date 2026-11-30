@@ -12,8 +12,7 @@ Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-// Adatmódosítás: csak bejelentkezve (az api_token a sessionben van).
-// A create útvonalaknak a {id}-s útvonalak előtt kell lenniük.
+// Adatmódosítás
 Route::middleware('api.token')->group(function () {
     Route::get('/counties/create', [CountyController::class, 'create'])->name('counties.create');
     Route::post('/counties', [CountyController::class, 'store'])->name('counties.store');
